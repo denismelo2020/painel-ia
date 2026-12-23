@@ -59,7 +59,7 @@ function mostrarLista() {
     const status = etiqueta(c, 'status');
     const b = el('button', { type: 'button', onclick: () => abrir(c.number) },
       el('strong', { textContent: c.title }),
-      el('span', { className: status, textContent: `${agenteDe(c)?.nome || 'IA'} · ${NOMES_STATUS[status] || status}` }));
+      el('span', { className: status, textContent: `${agenteDe(c)?.nome || 'IA'} · ${NOMES_STATUS[status] || status}${status === 'fila' && naFrente(c).length ? `, ${naFrente(c).length} na frente` : ''}` }));
     b.setAttribute('aria-current', String(estado.aberta === c.number));
     return b;
   });
@@ -122,6 +122,18 @@ function parada(issue) {
   const limite = { executando: 50, fila: 24 * 60 }[etiqueta(issue, 'status')];
   return Boolean(limite) && minutos > limite;
 }
+/** Cada máquina faz um comando por vez: conta os que chegaram antes deste. */
+function naFrente(issue) {
+  const chegada = (i) => i.updated_at || i.created_at;
+  return estado.conversas.filter((i) => i.number !== issue.number && !parada(i) && etiqueta(i, 'maquina') === etiqueta(issue, 'maquina')
+    && (etiqueta(i, 'status') === 'executando' || (etiqueta(i, 'status') === 'fila' && (chegada(i) < chegada(issue) || (chegada(i) === chegada(issue) && i.number < issue.number)))));
+}
+function textoFila(issue) {
+  const frente = naFrente(issue);
+  if (!frente.length) return 'É o próximo da fila. Começa quando a máquina estiver ligada e livre.';
+  const agora = frente.find((i) => etiqueta(i, 'status') === 'executando');
+  return `${frente.length} na frente nesta máquina, que faz um comando por vez.${agora ? ` Agora: ${agenteDe(agora)?.nome || 'IA'}, "${agora.title}".` : ''} Não precisa enviar de novo.`;
+}
 async function reenviar(issue) {
   const outras = issue.labels.map((e) => e.name).filter((n) => !n.startsWith('status:'));
   await api('PATCH', `/issues/${issue.number}`, { labels: [...outras, 'status:fila'] });
@@ -143,7 +155,7 @@ async function mostrarConversa() {
   const enviadas = coordena ? await api('GET', `/issues?labels=${encodeURIComponent(`origem:${numero}`)}&state=all&per_page=100`) : [];
   if (estado.aberta !== numero) return;
   const status = etiqueta(issue, 'status');
-  const assinatura = JSON.stringify([numero, status, parada(issue), comentarios.map((c) => [c.id, c.updated_at]), enviadas.map((i) => [i.number, etiqueta(i, 'status')])]);
+  const assinatura = JSON.stringify([numero, status, parada(issue), status === 'fila' && textoFila(issue), comentarios.map((c) => [c.id, c.updated_at]), enviadas.map((i) => [i.number, etiqueta(i, 'status')])]);
   if (assinatura === estado.assinatura) return; // não mexe na rolagem nem na seleção sem novidade
   estado.assinatura = assinatura;
   const agente = agenteDe(issue);
@@ -166,7 +178,7 @@ async function mostrarConversa() {
   if (parada(issue)) {
     nos.push(el('article', { className: 'plano' }, el('p', { textContent: 'Sem resposta há tempo demais. A máquina pode ter reiniciado ou estar desligada.' }),
       el('div', { className: 'externa' }, el('button', { type: 'button', id: 'reenviar', textContent: 'Enviar de novo', onclick: (e) => { e.target.disabled = true; protegido(() => reenviar(issue)).then((certo) => { if (!certo) e.target.disabled = false; }); } }))));
-  } else if (status === 'fila') nos.push(el('p', { className: 'autor', textContent: 'Na fila. Começa quando a máquina estiver ligada e livre.' }));
+  } else if (status === 'fila') nos.push(el('p', { className: 'autor', textContent: textoFila(issue) }));
   else if (status === 'executando') nos.push(el('p', { className: 'autor', textContent: `${agente?.nome || 'A IA'} está trabalhando. Você pode fechar esta tela.` }));
   $('mensagens').replaceChildren(...nos);
   $('mensagens').scrollTop = $('mensagens').scrollHeight;
