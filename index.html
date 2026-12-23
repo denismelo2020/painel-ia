@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Central de IAs</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<section id="entrada" hidden>
+  <form id="form-entrada">
+    <h1>Central de IAs</h1>
+    <p>Um chat para comandar suas IAs. Os comandos ficam no seu repositório privado do GitHub.</p>
+    <label for="repo">Repositório da central</label>
+    <input id="repo" placeholder="usuario/central-ia" autocomplete="off" autocapitalize="none" spellcheck="false" required pattern="[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+">
+    <label for="token">Chave de acesso do GitHub</label>
+    <input id="token" type="password" autocomplete="off" required>
+    <label class="linha" for="lembrar"><input id="lembrar" type="checkbox"> Lembrar neste aparelho</label>
+    <button class="principal">Entrar</button>
+    <p id="erro-entrada" class="erro" role="alert"></p>
+  </form>
+</section>
+
+<main id="central" hidden>
+  <aside>
+    <header>
+      <h1>Central de IAs</h1>
+      <button id="sair" class="discreto">Sair</button>
+    </header>
+    <button id="novo" class="principal">Novo comando</button>
+    <label for="filtro" class="oculto">Projeto mostrado</label>
+    <select id="filtro"></select>
+    <nav id="lista" aria-label="Comandos"></nav>
+  </aside>
+  <section id="conversa">
+    <header id="topo">
+      <button id="voltar" class="discreto">Voltar</button>
+      <div><h2 id="titulo"></h2><p id="detalhe"></p></div>
+      <button id="arquivar" class="discreto">Arquivar</button>
+    </header>
+    <div id="mensagens" aria-live="polite"></div>
+    <form id="composicao">
+      <div id="escolhas">
+        <fieldset><legend id="legenda">Quem executa</legend><div id="agentes"></div></fieldset>
+        <label for="projeto">Projeto<select id="projeto"></select></label>
+        <label for="maquina">Máquina<select id="maquina"></select></label>
+      </div>
+      <label for="texto" class="oculto">Comando</label>
+      <textarea id="texto" rows="3" required maxlength="18000"></textarea>
+      <div class="acoes"><p id="aviso" role="status"></p><button id="enviar" class="principal">Enviar</button></div>
+    </form>
+  </section>
+</main>
+<script src="painel.js" type="module"></script>
+</body>
+</html>
