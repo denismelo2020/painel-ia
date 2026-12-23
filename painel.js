@@ -190,6 +190,7 @@ function ajustarComposicao() {
   const ocupado = issue && ['fila', 'executando'].includes(etiqueta(issue, 'status'));
   $('escolhas').hidden = Boolean(issue);
   $('arquivar').hidden = !issue;
+  $('arquivar').textContent = issue && etiqueta(issue, 'status') === 'fila' ? 'Cancelar' : 'Arquivar';
   $('texto').placeholder = !issue ? 'Ex.: Escreva os testes do filtro de temperatura' : manual ? 'Cole aqui a resposta' : 'Responder ou pedir ajuste';
   $('enviar').textContent = !issue ? 'Enviar' : manual ? 'Guardar resposta' : 'Responder';
   $('enviar').disabled = Boolean(ocupado);
@@ -218,6 +219,14 @@ const marcados = () => [...$('agentes').querySelectorAll('input:checked')].map((
 function marcarAgentes(ids) {
   $('agentes').querySelectorAll('input').forEach((i) => { i.checked = ids.includes(i.value); });
   acertarMaquina();
+}
+/** O primeiro toque troca a sugestão. O coordenador trabalha sozinho, porque ele já divide o pedido. */
+function escolher(id, marcado) {
+  const { coordenador } = estado.equipe;
+  let ids = marcados();
+  if (marcado) ids = !estado.escolhaManual || id === coordenador ? [id] : ids.filter((i) => i !== coordenador);
+  estado.escolhaManual = true;
+  marcarAgentes(ids);
 }
 function acertarMaquina() {
   const auto = estado.equipe.agentes.filter((a) => marcados().includes(a.id) && a.modo === 'auto');
@@ -264,7 +273,7 @@ async function entrar(repo, token) {
   $('projeto').replaceChildren(...estado.projetos.map((p) => new Option(p.nome, p.id)));
   $('maquina').replaceChildren(...estado.equipe.maquinas.map((m) => new Option(m.nome, m.id)));
   $('agentes').replaceChildren(...estado.equipe.agentes.map((a) => el('label', { title: a.cargo },
-    el('input', { type: 'checkbox', value: a.id, id: `ia-${a.id}`, onchange: () => { estado.escolhaManual = true; acertarMaquina(); } }),
+    el('input', { type: 'checkbox', value: a.id, id: `ia-${a.id}`, onchange: (e) => escolher(a.id, e.target.checked) }),
     el('span', { textContent: a.nome }))));
   $('entrada').hidden = true; $('central').hidden = false;
   await abrir(null);
